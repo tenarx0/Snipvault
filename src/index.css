@@ -2,27 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+*, *::before, *::after { box-sizing: border-box; }
 
 body {
   font-family: 'Inter', system-ui, sans-serif;
-  background-color: #0f1117;
-  color: #e2e8f0;
+  background-color: #0c0e14;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Prism overrides — fits our dark theme */
+/* ── Prism syntax theme ── */
 pre[class*='language-'],
 code[class*='language-'] {
-  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
   font-size: 13px;
-  line-height: 1.65;
+  line-height: 1.7;
   background: transparent;
-  color: #e2e8f0;
+  color: #cdd6f4;
   text-shadow: none;
   white-space: pre;
   word-spacing: normal;
@@ -30,83 +25,25 @@ code[class*='language-'] {
   tab-size: 2;
 }
 
-pre[class*='language-'] {
-  padding: 0;
-  margin: 0;
-  overflow: auto;
-}
+pre[class*='language-'] { padding: 0; margin: 0; overflow: auto; }
 
-.token.comment,
-.token.prolog,
-.token.doctype,
-.token.cdata {
-  color: #6b7280;
-  font-style: italic;
+.token.comment, .token.prolog, .token.doctype, .token.cdata {
+  color: #45475a; font-style: italic;
 }
+.token.punctuation { color: #7f849c; }
+.token.property, .token.tag, .token.deleted { color: #f38ba8; }
+.token.boolean, .token.number, .token.constant, .token.symbol { color: #fab387; }
+.token.selector, .token.string, .token.char, .token.builtin, .token.inserted { color: #a6e3a1; }
+.token.attr-name, .token.variable { color: #89dceb; }
+.token.operator, .token.entity, .token.url { color: #94e2d5; }
+.token.atrule, .token.attr-value, .token.function, .token.class-name { color: #cba6f7; }
+.token.keyword { color: #89b4fa; }
+.token.regex, .token.important { color: #f9e2af; }
+.token.important, .token.bold { font-weight: 500; }
+.token.italic { font-style: italic; }
 
-.token.punctuation {
-  color: #9ca3af;
-}
-
-.token.property,
-.token.tag,
-.token.constant,
-.token.symbol,
-.token.deleted {
-  color: #f87171;
-}
-
-.token.boolean,
-.token.number {
-  color: #fb923c;
-}
-
-.token.selector,
-.token.attr-name,
-.token.string,
-.token.char,
-.token.builtin,
-.token.inserted {
-  color: #86efac;
-}
-
-.token.operator,
-.token.entity,
-.token.url,
-.language-css .token.string,
-.style .token.string,
-.token.variable {
-  color: #67e8f9;
-}
-
-.token.atrule,
-.token.attr-value,
-.token.function,
-.token.class-name {
-  color: #a78bfa;
-}
-
-.token.keyword {
-  color: #60a5fa;
-}
-
-.token.regex,
-.token.important {
-  color: #fbbf24;
-}
-
-/* scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #2d3748;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #4a5568;
-}
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #1e2233; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: #2d3452; }
