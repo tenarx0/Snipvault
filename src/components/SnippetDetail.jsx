@@ -1,62 +1,66 @@
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Pencil, Trash2, Copy, Check, Calendar } from 'lucide-react'
-import Prism from 'prismjs'
 
-// Load order matters — dependencies must come before dependents
-import 'prismjs/components/prism-markup'        // html (no deps)
-import 'prismjs/components/prism-css'           // css (no deps)
-import 'prismjs/components/prism-clike'         // base for c/java/js
-import 'prismjs/components/prism-javascript'    // needs clike
-import 'prismjs/components/prism-typescript'    // needs javascript
-import 'prismjs/components/prism-jsx'           // needs markup + javascript
-import 'prismjs/components/prism-tsx'           // needs typescript + jsx
-import 'prismjs/components/prism-c'             // needs clike
-import 'prismjs/components/prism-cpp'           // needs c
-import 'prismjs/components/prism-java'          // needs clike
-import 'prismjs/components/prism-kotlin'        // needs clike
-import 'prismjs/components/prism-csharp'        // needs clike
-import 'prismjs/components/prism-python'
-import 'prismjs/components/prism-dart'
-import 'prismjs/components/prism-go'
-import 'prismjs/components/prism-rust'
-import 'prismjs/components/prism-php'
-import 'prismjs/components/prism-swift'
-import 'prismjs/components/prism-ruby'
-import 'prismjs/components/prism-bash'
-import 'prismjs/components/prism-sql'
-import 'prismjs/components/prism-json'
-import 'prismjs/components/prism-yaml'
-import 'prismjs/components/prism-markdown'
+// highlight.js — import core + each language explicitly (ESM-safe, no ordering issues)
+import hljs from 'highlight.js/lib/core'
+import langJS   from 'highlight.js/lib/languages/javascript'
+import langTS   from 'highlight.js/lib/languages/typescript'
+import langXML  from 'highlight.js/lib/languages/xml'       // html / jsx
+import langCSS  from 'highlight.js/lib/languages/css'
+import langPY   from 'highlight.js/lib/languages/python'
+import langJava from 'highlight.js/lib/languages/java'
+import langKT   from 'highlight.js/lib/languages/kotlin'
+import langDart from 'highlight.js/lib/languages/dart'
+import langCPP  from 'highlight.js/lib/languages/cpp'
+import langC    from 'highlight.js/lib/languages/c'
+import langCS   from 'highlight.js/lib/languages/csharp'
+import langGo   from 'highlight.js/lib/languages/go'
+import langRust from 'highlight.js/lib/languages/rust'
+import langPHP  from 'highlight.js/lib/languages/php'
+import langSwift from 'highlight.js/lib/languages/swift'
+import langRuby from 'highlight.js/lib/languages/ruby'
+import langBash from 'highlight.js/lib/languages/bash'
+import langSQL  from 'highlight.js/lib/languages/sql'
+import langJSON from 'highlight.js/lib/languages/json'
+import langYAML from 'highlight.js/lib/languages/yaml'
+import langMD   from 'highlight.js/lib/languages/markdown'
+
+hljs.registerLanguage('javascript', langJS)
+hljs.registerLanguage('typescript', langTS)
+hljs.registerLanguage('jsx',        langJS)   // jsx → js grammar
+hljs.registerLanguage('tsx',        langTS)   // tsx → ts grammar
+hljs.registerLanguage('html',       langXML)
+hljs.registerLanguage('xml',        langXML)
+hljs.registerLanguage('css',        langCSS)
+hljs.registerLanguage('python',     langPY)
+hljs.registerLanguage('java',       langJava)
+hljs.registerLanguage('kotlin',     langKT)
+hljs.registerLanguage('dart',       langDart)
+hljs.registerLanguage('cpp',        langCPP)
+hljs.registerLanguage('c',          langC)
+hljs.registerLanguage('csharp',     langCS)
+hljs.registerLanguage('go',         langGo)
+hljs.registerLanguage('rust',       langRust)
+hljs.registerLanguage('php',        langPHP)
+hljs.registerLanguage('swift',      langSwift)
+hljs.registerLanguage('ruby',       langRuby)
+hljs.registerLanguage('bash',       langBash)
+hljs.registerLanguage('sql',        langSQL)
+hljs.registerLanguage('json',       langJSON)
+hljs.registerLanguage('yaml',       langYAML)
+hljs.registerLanguage('markdown',   langMD)
 
 import { LANGUAGE_COLORS, langLabel } from '../utils/languages'
 
-const PRISM_MAP = {
-  jsx: 'jsx',
-  tsx: 'tsx',
-  html: 'markup',
-  bash: 'bash',
-  shell: 'bash',
-}
-
-function resolve(lang) {
-  return PRISM_MAP[lang] ?? lang
-}
-
-function escapeHtml(str) {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-}
-
-function safeHighlight(code, lang) {
+function highlight(code, language) {
+  if (!code) return ''
   try {
-    const grammar = Prism.languages[resolve(lang)]
-    if (!grammar) return escapeHtml(code)
-    return Prism.highlight(code, grammar, resolve(lang))
+    if (hljs.getLanguage(language)) {
+      return hljs.highlight(code, { language, ignoreIllegals: true }).value
+    }
+    return hljs.highlightAuto(code).value
   } catch {
-    return escapeHtml(code)
+    return code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   }
 }
 
@@ -65,11 +69,7 @@ function LangBadge({ language }) {
   return (
     <span
       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border"
-      style={{
-        backgroundColor: `${color}18`,
-        borderColor: `${color}40`,
-        color,
-      }}
+      style={{ backgroundColor: `${color}18`, borderColor: `${color}40`, color }}
     >
       <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: color }} />
       {langLabel(language)}
@@ -78,13 +78,14 @@ function LangBadge({ language }) {
 }
 
 export default function SnippetDetail({ snippet, onEdit, onDelete }) {
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied]             = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [highlighted, setHighlighted] = useState('')
 
-  useEffect(() => {
-    setHighlighted(safeHighlight(snippet.code, snippet.language))
-  }, [snippet.id, snippet.code, snippet.language])
+  // highlight.js is synchronous — no useEffect needed
+  const highlighted = useMemo(
+    () => highlight(snippet.code, snippet.language),
+    [snippet.code, snippet.language]
+  )
 
   async function handleCopy() {
     try {
@@ -110,23 +111,14 @@ export default function SnippetDetail({ snippet, onEdit, onDelete }) {
     }
   }
 
-  const createdDate = new Date(snippet.createdAt).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
-
-  const updatedDate = new Date(snippet.updatedAt).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
-
-  const fileExt = resolve(snippet.language) === 'markup' ? 'html' : snippet.language
+  const createdDate  = new Date(snippet.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+  const updatedDate  = new Date(snippet.updatedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+  const fileExt      = snippet.language === 'html' ? 'html' : snippet.language
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex-none px-5 py-3 border-b border-white/10 bg-[#161b22] flex items-start justify-between gap-4">
+      {/* ── Top bar ── */}
+      <div className="flex-none px-5 py-3 border-b border-white/[0.07] bg-[#13161e] flex items-start justify-between gap-4">
         <div className="flex-1 min-w-0">
           <h1 className="text-base font-semibold text-white truncate">
             {snippet.title || 'Untitled'}
@@ -138,7 +130,7 @@ export default function SnippetDetail({ snippet, onEdit, onDelete }) {
         <div className="flex items-center gap-2 flex-none">
           <button
             onClick={onEdit}
-            className="flex items-center gap-1.5 px-3 h-8 text-xs text-slate-400 rounded-lg hover:bg-white/5 hover:text-slate-200 transition-colors"
+            className="flex items-center gap-1.5 px-3 h-8 text-xs text-slate-500 rounded-lg hover:bg-white/[0.05] hover:text-slate-200 transition-colors"
           >
             <Pencil size={12} />
             Edit
@@ -147,8 +139,8 @@ export default function SnippetDetail({ snippet, onEdit, onDelete }) {
             onClick={handleDelete}
             className={`flex items-center gap-1.5 px-3 h-8 text-xs rounded-lg transition-colors ${
               confirmDelete
-                ? 'bg-red-600/30 text-red-400 border border-red-500/40 hover:bg-red-600/50'
-                : 'text-slate-400 hover:bg-white/5 hover:text-red-400'
+                ? 'bg-red-600/25 text-red-400 border border-red-500/30'
+                : 'text-slate-500 hover:bg-white/[0.05] hover:text-red-400'
             }`}
           >
             <Trash2 size={12} />
@@ -158,13 +150,11 @@ export default function SnippetDetail({ snippet, onEdit, onDelete }) {
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        <div className="flex items-center gap-3 px-5 py-2.5 border-b border-white/5 flex-wrap">
+        {/* ── Meta bar ── */}
+        <div className="flex items-center gap-3 px-5 py-2.5 border-b border-white/[0.05] flex-wrap">
           <LangBadge language={snippet.language} />
           {snippet.tags.map(tag => (
-            <span
-              key={tag}
-              className="px-2 py-0.5 rounded text-[11px] bg-white/5 border border-white/10 text-slate-500"
-            >
+            <span key={tag} className="px-2 py-0.5 rounded-md text-[11px] bg-white/[0.04] border border-white/[0.08] text-slate-500">
               #{tag}
             </span>
           ))}
@@ -179,38 +169,40 @@ export default function SnippetDetail({ snippet, onEdit, onDelete }) {
           </div>
         </div>
 
+        {/* ── Code block ── */}
         <div className="relative m-5">
           <button
             onClick={handleCopy}
             className={`absolute top-3 right-3 flex items-center gap-1.5 px-2.5 h-7 text-[11px] rounded-md border transition-all z-10 ${
               copied
-                ? 'bg-emerald-600/30 border-emerald-500/40 text-emerald-400'
-                : 'bg-white/5 border-white/10 text-slate-500 hover:text-slate-300 hover:border-white/20'
+                ? 'bg-emerald-600/25 border-emerald-500/30 text-emerald-400'
+                : 'bg-white/[0.04] border-white/[0.08] text-slate-500 hover:text-slate-300 hover:border-white/20'
             }`}
           >
             {copied ? <Check size={11} /> : <Copy size={11} />}
             {copied ? 'Copied!' : 'Copy'}
           </button>
 
-          <div className="bg-[#0d1117] border border-white/10 rounded-xl overflow-hidden">
-            <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/5">
+          <div className="bg-[#0d1017] border border-white/[0.07] rounded-xl overflow-hidden">
+            {/* Fake window bar */}
+            <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/[0.05]">
               <div className="flex gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-white/10" />
-                <span className="w-2.5 h-2.5 rounded-full bg-white/10" />
-                <span className="w-2.5 h-2.5 rounded-full bg-white/10" />
+                <span className="w-2.5 h-2.5 rounded-full bg-white/[0.07]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-white/[0.07]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-white/[0.07]" />
               </div>
               <span className="text-[11px] text-slate-700 font-mono">
                 {snippet.title || 'snippet'}.{fileExt}
               </span>
             </div>
-            <div className="overflow-x-auto p-4">
-              <pre
-                className={`language-${resolve(snippet.language)}`}
-                style={{ margin: 0, background: 'transparent', padding: 0 }}
-              >
+
+            {/* Highlighted code */}
+            <div className="overflow-x-auto p-5">
+              <pre style={{ margin: 0, background: 'transparent', padding: 0 }}>
                 <code
-                  className={`language-${resolve(snippet.language)}`}
+                  className={`hljs language-${snippet.language}`}
                   dangerouslySetInnerHTML={{ __html: highlighted }}
+                  style={{ background: 'transparent', padding: 0, fontSize: '13px', lineHeight: '1.7', fontFamily: "'JetBrains Mono', 'Fira Code', monospace" }}
                 />
               </pre>
             </div>
